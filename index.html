@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hvostova Las Vegas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            min-height: 100vh;
+        }
+        .casino-font {
+            font-family: 'Playfair Display', serif;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .gold-gradient {
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+        }
+        .slot-machine {
+            background: linear-gradient(180deg, #2d3748 0%, #1a202c 100%);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+        .reel {
+            transition: transform 0.5s ease-out;
+        }
+        .roulette-number:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        .card {
+            transition: transform 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        .card:hover {
+            transform: translateY(-5px);
+        }
+        @keyframes pulse-gold {
+            0%, 100% { box-shadow: 0 0 5px #ffd700; }
+            50% { box-shadow: 0 0 20px #ffd700, 0 0 40px #ffd700; }
+        }
+        .jackpot-glow {
+            animation: pulse-gold 2s infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .roulette-wheel-spin {
+            animation: spin 4s cubic-bezier(0.25, 0.1, 0.25, 1);
+        }
+        .hidden-section {
+            display: none;
+        }
+        .active-section {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .betting-chip {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .betting-chip:hover {
+            transform: scale(1.2);
+        }
+        .betting-chip.selected {
+            box-shadow: 0 0 15px #ffd700;
+            transform: scale(1.1);
+        }
+    </style>
+</head>
+<body class="text-white overflow-x-hidden">
+
+    <!-- Login Modal -->
+    <div id="loginModal" class="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center">
+        <div class="glass-panel p-8 rounded-2xl max-w-md w-full mx-4 text-center">
+            <i data-lucide="crown" class="w-16 h-16 mx-auto mb-4 text-yellow-400"></i>
+            <h1 class="text-3xl casino-font mb-2 text-yellow-400">Hvostova Las Vegas</h1>
+            <p class="text-gray-300 mb-6">Вітаємо у світі розкоші та виграшів!</p>
+            
+            <div class="mb-6">
+                <label class="block text-left text-sm mb-2 text-gray-400">Ваше ім'я</label>
+                <input type="text" id="playerNameInput" class="w-full px-4 py-3 rounded-lg bg-gray-800 border border-gray-600 focus:border-yellow-400 focus:outline-none text-white" placeholder="Введіть ваше ім'я...">
+            </div>
+            
+            <div class="bg-gradient-to-r from-yellow-600 to-yellow-400 p-4 rounded-lg mb-6">
+                <p class="text-black font-bold text-lg">🎁 Бонус за реєстрацію!</p>
+                <p class="text-black">5 000 грн на рахунок</p>
+            </div>
+            
+            <button onclick="registerPlayer()" class="w-full gold-gradient text-black font-bold py-3 rounded-lg hover:opacity-90 transition">
+                Почати гру
+            </button>
+        </div>
+    </div>
+
+    <!-- Exchange Modal -->
+    <div id="exchangeModal" class="fixed inset-0 bg-black bg-opacity-80 z-40 hidden flex items-center justify-center">
+        <div class="glass-panel p-8 rounded-2xl max-w-md w-full mx-4">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl casino-font text-yellow-400">Обмін валют</h2>
+                <button onclick="closeExchange()" class="text-gray-400 hover:text-white"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <div class="text-center p-4 bg-gray-800 rounded-lg">
+                    <p class="text-sm text-gray-400">Гривні (UAH)</p>
+                    <p id="exchangeUahDisplay" class="text-2xl font-bold text-green-400">5000</p>
+                </div>
+                <div class="text-center p-4 bg-gray-800 rounded-lg">
+                    <p class="text-sm text-gray-400">Фішки</p>
+                    <p id="exchangeChipsDisplay" class="text-2xl font-bold text-yellow-400">0</p>
+                </div>
+            </div>
+            
+            <p class="text-center text-sm text-gray-400 mb-4">Курс: 1 UAH = 10 фішок</p>
+            
+            <div class="mb-4">
+                <label class="block text-sm mb-2 text-gray-400">Сума обміну</label>
+                <input type="number" id="exchangeAmount" class="w-full px-4 py-2 rounded bg-gray-800 border border-gray-600 focus:border-yellow-400 outline-none" placeholder="Введіть суму...">
+            </div>
+            
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="exchangeToChips()" class="bg-green-600 hover:bg-green-700 py-2 rounded font-semibold">
+                    UAH → Фішки
+                </button>
+                <button onclick="exchangeToUah()" class="bg-blue-600 hover:bg-blue-700 py-2 rounded font-semibold">
+                    Фішки → UAH
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="mainApp" class="hidden">
+        <!-- Header -->
+        <header class="glass-panel sticky top-0 z-30 border-b border-gray-700">
+            <div class="container mx-auto px-4 py-3">
+                <div class="flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <i data-lucide="crown" class="text-yellow-400 w-8 h-8"></i>
+                        <span class="casino-font text-xl text-yellow-400">Royal Vegas</span>
+                    </div>
+                    
+                    <nav class="hidden md:flex gap-6">
+                        <button onclick="showSection('lobby')" class="nav-btn hover:text-yellow-400 transition">Лобі</button>
+                        <button onclick="showSection('roulette')" class="nav-btn hover:text-yellow-400 transition">Рулетка</button>
+                        <button onclick="showSection('slots')" class="nav-btn hover:text-yellow-400 transition">Слоти</button>
+                        <button onclick="showSection('blackjack')" class="nav-btn hover:text-yellow-400 transition">Блекджек</button>
+                        <button onclick="showSection('leaderboard')" class="nav-btn hover:text-yellow-400 transition">Лідерборд</button>
+                    </nav>
+
+                    <div class="flex items-center gap-4">
+                        <div class="hidden sm:block text-right">
+                            <p class="text-xs text-gray-400">Гравець</p>
+                            <p id="headerName" class="font-semibold">Гість</p>
+                        </div>
+                        <div class="flex gap-3">
+                            <div class="bg-gray-800 px-3 py-1 rounded-full text-sm">
+                                <span class="text-green-400" id="headerUah">5000</span> UAH
+                            </div>
+                            <div class="bg-gray-800 px-3 py-1 rounded-full text-sm border border-yellow-600">
+                                <span class="text-yellow-400" id="headerChips">0</span> <i data-lucide="circle" class="inline w-3 h-3 text-yellow-400"></i>
+                            </div>
+                            <button onclick="openExchange()" class="bg-yellow-600 hover:bg-yellow-700 px-3 py-1 rounded-full text-sm font-semibold">
+                                Обмін
+                            </button>
+                        </div>
+                        <button class="md:hidden" onclick="toggleMobileMenu()">
+                            <i data-lucide="menu"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Mobile Menu -->
+            <div id="mobileMenu" class="hidden md:hidden border-t border-gray-700 py-4">
+                <div class="flex flex-col gap-2 px-4">
+                    <button onclick="showSection('lobby')" class="text-left py-2 hover:text-yellow-400">Лобі</button>
+                    <button onclick="showSection('roulette')" class="text-left py-2 hover:text-yellow-400">Рулетка</button>
+                    <button onclick="showSection('slots')" class="text-left py-2 hover:text-yellow-400">Слоти</button>
+                    <button onclick="showSection('blackjack')" class="text-left py-2 hover:text-yellow-400">Блекджек</button>
+                    <button onclick="showSection('leaderboard')" class="text-left py-2 hover:text-yellow-400">Лідерборд</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content Sections -->
+        <main class="container mx-auto px-4 py-8">
+            
+            <!-- LOBBY -->
+            <section id="lobby" class="active-section">
+                <div class="text-center mb-12">
+                    <h1 class="text-5xl casino-font mb-4 text-yellow-400">Hvostova Las Vegas</h1>
+                    <p class="text-gray-400 text-lg">Оберіть свою гру та почніть вигравати!</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                    <!-- Roulette Card -->
+                    <div onclick="showSection('roulette')" class="glass-panel rounded-2xl overflow-hidden cursor-pointer hover:transform hover:scale-105 transition duration-300 group">
+                        <div class="h-48 bg-gradient-to-br from-red-900 to-black flex items-center justify-center relative overflow-hidden">
+                            <img src="https://static.photos/nature/640x360/123" alt="Roulette" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:opacity-70 transition">
+                            <i data-lucide="circle-dot" class="w-20 h-20 text-white relative z-10"></i>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-2xl casino-font mb-2">Рулетка</h3>
+                            <p class="text-gray-400 mb-4">Класична рулетка з одним зеро. Ставки на числа та кольори!</p>
+                            <button class="w-full gold-gradient text-black font-bold py-2 rounded">Грати</button>
+                        </div>
+                    </div>
+
+                    <!-- Slots Card -->
+                    <div onclick="showSection('slots')" class="glass-panel rounded-2xl overflow-hidden cursor-pointer hover:transform hover:scale-105 transition duration-300 group">
+                        <div class="h-48 bg-gradient-to-br from-purple-900 to-black flex items-center justify-center relative overflow-hidden">
+                            <img src="https://static.photos/technology/640x360/456" alt="Slots" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:opacity-70 transition">
+                            <i data-lucide="gamepad-2" class="w-20 h-20 text-white relative z-10"></i>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-2xl casino-font mb-2">Слоти</h3>
+                            <p class="text-gray-400 mb-4">Випробуйте удачу на автоматах з великими джекпотами!</p>
+                            <button class="w-full gold-gradient text-black font-bold py-2 rounded">Грати</button>
+                        </div>
+                    </div>
+
+                    <!-- Blackjack Card -->
+                    <div onclick="showSection('blackjack')" class="glass-panel rounded-2xl overflow-hidden cursor-pointer hover:transform hover:scale-105 transition duration-300 group">
+                        <div class="h-48 bg-gradient-to-br from-green-900 to-black flex items-center justify-center relative overflow-hidden">
+                            <img src="https://static.photos/indoor/640x360/789" alt="Blackjack" class="absolute inset-0 w-full h-full object-cover opacity-50 group-hover:opacity-70 transition">
+                            <i data-lucide="square-stack" class="w-20 h-20 text-white relative z-10"></i>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="text-2xl casino-font mb-2">Блекджек</h3>
+                            <p class="text-gray-400 mb-4">Зіграйте проти дилера в класичну гру 21 очко!</p>
+                            <button class="w-full gold-gradient text-black font-bold py-2 rounded">Грати</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="mt-12 glass-panel rounded-2xl p-8 max-w-4xl mx-auto">
+                    <h2 class="text-2xl casino-font mb-6 text-center text-yellow-400">Ваша статистика</h2>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                        <div>
+                            <p class="text-gray-400 text-sm">Всього ігор</p>
+                            <p id="statTotalGames" class="text-2xl font-bold">0</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 text-sm">Виграшів</p>
+                            <p id="statWins" class="text-2xl font-bold text-green-400">0</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 text-sm">Найбільший виграш</p>
+                            <p id="statBiggestWin" class="text-2xl font-bold text-yellow-400">0</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-400 text-sm">Баланс UAH</p>
+                            <p id="statBalance" class="text-2xl font-bold text-green-400">5000</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ROULETTE -->
+            <section id="roulette" class="hidden-section">
+                <div class="max-w-6xl mx-auto">
+                    <div class="flex justify-between items-center mb-8">
+                        <h2 class="text-4xl casino-font text-yellow-400"> Рулетка</h2>
+                        <button onclick="showSection('lobby')" class="text-gray-400 hover:text-white flex items-center gap-2">
+                            <i data-lucide="arrow-left"></i> Назад
+                        </button>
+                    </div>
+
+                    <div class="grid lg:grid-cols-2 gap-8">
+                        <!-- Roulette Wheel Display -->
+                        <div class="glass-panel rounded-2xl p-6 text-center">
+                            <img src="https://static.photos/red/640x360/777" alt="European Roulette" class="w-full rounded-lg mb-4 shadow-2xl">
+                            
+                            <div id="rouletteResult" class="hidden mb-4 p-4 bg-gray-800 rounded-lg">
+                                <p class="text-lg">Випало число: <span id="winningNumber" class="text-3xl font-bold"></span></p>
+                                <p id="winningColor" class="text-sm mt-1"></p>
+                            </div>
+
+                            <div class="flex justify-center gap-4 mb-4">
+                                <div class="betting-chip w-12 h-12 rounded-full bg-red-600 border-4 border-white shadow-lg flex items-center justify-center font-bold" data-value="10" onclick="selectChip(10)">10</div>
+                                <div class="betting-chip w-12 h-12 rounded-full bg-blue-600 border-4 border-white shadow-lg flex items-center justify-center font-bold" data-value="50" onclick="selectChip(50)">50</div>
+                                <div class="betting-chip w-12 h-12 rounded-full bg-green-600 border-4 border-white shadow-lg flex items-center justify-center font-bold" data-value="100" onclick="selectChip(100)">100</div>
+                                <div class="betting-chip w-12 h-12 rounded-full bg-yellow-600 border-4 border-white shadow-lg flex items-center justify-center font-bold" data-value="500" onclick="selectChip(500)">500</div>
+                            </div>
+                            <p class="text-sm text-gray-400 mb-4">Оберіть фішку та зробіть ставку</p>
+
+                            <button id="spinBtn" onclick="spinRoulette()" class="w-full gold-gradient text-black font-bold py-4 rounded-lg text-xl hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed">
+                                Крутити колесо!
+                            </button>
+                            <button onclick="clearRouletteBets()" class="mt-2 text-red-400 hover:text-red-300 text-sm">Очистити ставки</button>
+                        </div>
+
+                        <!-- Betting Table -->
+                        <div class="glass-panel rounded-2xl p-6">
+                            <h3 class="text-xl mb-4 text-center">Ставки: <span id="totalRouletteBet" class="text-yellow-400">0</span> фішок</h3>
+                            
+                            <div class="grid grid-cols-3 gap-1 mb-4 max-w-md mx-auto">
+                                <div onclick="placeBet(0)" class="roulette-number bg-green-600 h-16 rounded flex items-center justify-center text-xl font-bold cursor-pointer border border-white">0</div>
+                            </div>
+
+                            <div class="grid grid-cols-12 gap-1 mb-4 max-w-md mx-auto" id="numbersGrid">
+                                <!-- Generated by JS -->
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-2 max-w-md mx-auto mb-4">
+                                <button onclick="placeColorBet('red')" class="bg-red-700 py-3 rounded font-bold hover:bg-red-600">Червоне</button>
+                                <button onclick="placeColorBet('black')" class="bg-gray-900 py-3 rounded font-bold hover:bg-gray-800 border border-gray-600">Чорне</button>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2 max-w-md mx-auto">
+                                <button onclick="placeEvenOddBet('even')" class="bg-gray-700 py-2 rounded hover:bg-gray-600">Парне</button>
+                                <button onclick="placeEvenOddBet('odd')" class="bg-gray-700 py-2 rounded hover:bg-gray-600">Непарне</button>
+                                <button onclick="placeDozenBet(1)" class="bg-gray-700 py-2 rounded hover:bg-gray-600">1-12</button>
+                                <button onclick="placeDozenBet(2)" class="bg-gray-700 py-2 rounded hover:bg-gray-600">13-24</button>
+                                <button onclick="placeDozenBet(3)" class="bg-gray-700 py-2 rounded hover:bg-gray-600">25-36</button>
+                            </div>
+
+                            <div id="activeBets" class="mt-4 text-sm text-gray-400">
+                                <p>Активні ставки:</p>
+                                <ul id="betsList" class="mt-2 space-y-1"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- SLOTS -->
+            <section id="slots" class="hidden-section">
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex justify-between items-center mb-8">
+                        <h2 class="text-4xl casino-font text-yellow-400">Слоти</h2>
+                        <button onclick="showSection('lobby')" class="text-gray-400 hover:text-white flex items-center gap-2">
+                            <i data-lucide="arrow-left"></i> Назад
+                        </button>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-8">
+                        <!-- Slot Machine Display -->
+                        <div class="slot-machine rounded-xl p-8 mb-6 relative overflow-hidden">
+                            <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-yellow-400 via-red-500 to-yellow-400"></div>
+                            
+                            <div class="flex justify-center gap-4 mb-6">
+                                <div id="reel1" class="reel w-24 h-32 bg-white rounded-lg flex items-center justify-center text-5xl shadow-inner border-4 border-gray-600">🍒</div>
+                                <div id="reel2" class="reel w-24 h-32 bg-white rounded-lg flex items-center justify-center text-5xl shadow-inner border-4 border-gray-600">🍋</div>
+                                <div id="reel3" class="reel w-24 h-32 bg-white rounded-lg flex items-center justify-center text-5xl shadow-inner border-4 border-gray-600">7️⃣</div>
+                            </div>
+
+                            <div class="text-center mb-4">
+                                <p class="text-yellow-400 font-bold text-xl mb-2">ДЖЕКПОТ: <span id="jackpotAmount" class="jackpot-glow inline-block px-4 py-1 rounded bg-red-600 text-white">100000</span> фішок</p>
+                            </div>
+
+                            <div class="flex justify-center gap-4 mb-4">
+                                <button onclick="setSlotBet(10)" class="slot-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="10">10</button>
+                                <button onclick="setSlotBet(50)" class="slot-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="50">50</button>
+                                <button onclick="setSlotBet(100)" class="slot-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="100">100</button>
+                                <button onclick="setSlotBet(500)" class="slot-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="500">500</button>
+                            </div>
+                            <p class="text-center text-gray-400 mb-4">Ставка: <span id="currentSlotBet" class="text-yellow-400 font-bold">10</span> фішок</p>
+
+                            <div class="flex justify-center">
+                                <button onclick="spinSlots()" id="spinSlotBtn" class="gold-gradient text-black font-bold text-2xl px-12 py-4 rounded-full hover:opacity-90 shadow-lg transform active:scale-95 transition">
+                                    SPIN
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 text-center text-sm">
+                            <div class="glass-panel p-3 rounded">
+                                <p class="text-yellow-400 font-bold">3x 7️⃣ = Джекпот</p>
+                            </div>
+                            <div class="glass-panel p-3 rounded">
+                                <p class="text-yellow-400 font-bold">3x 💎 = x50</p>
+                            </div>
+                            <div class="glass-panel p-3 rounded">
+                                <p class="text-yellow-400 font-bold">3x 🍒 = x20</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BLACKJACK -->
+            <section id="blackjack" class="hidden-section">
+                <div class="max-w-6xl mx-auto">
+                    <div class="flex justify-between items-center mb-8">
+                        <h2 class="text-4xl casino-font text-yellow-400">Блекджек</h2>
+                        <button onclick="showSection('lobby')" class="text-gray-400 hover:text-white flex items-center gap-2">
+                            <i data-lucide="arrow-left"></i> Назад
+                        </button>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-8 min-h-[600px] relative">
+                        <!-- Table -->
+                        <div class="bg-green-800 rounded-xl p-8 min-h-[400px] relative border-4 border-yellow-700 shadow-inner">
+                            
+                            <!-- Dealer -->
+                            <div class="mb-12">
+                                <p class="text-center text-white mb-2 text-sm">Дилер <span id="dealerScore" class="hidden"></span></p>
+                                <div id="dealerHand" class="flex justify-center gap-2 min-h-[100px]">
+                                    <div class="w-20 h-28 bg-red-600 rounded-lg border-2 border-white flex items-center justify-center text-4xl">?</div>
+                                </div>
+                            </div>
+
+                            <!-- Message -->
+                            <div id="blackjackMessage" class="text-center text-2xl font-bold text-yellow-400 mb-8 h-8"></div>
+
+                            <!-- Player -->
+                            <div>
+                                <p class="text-center text-white mb-2 text-sm">Ви <span id="playerScore" class="font-bold text-yellow-400"></span></p>
+                                <div id="playerHand" class="flex justify-center gap-2 min-h-[100px] flex-wrap"></div>
+                            </div>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="mt-6 flex flex-wrap justify-center gap-4">
+                            <div class="flex gap-2 mb-4 w-full justify-center">
+                                <button onclick="setBlackjackBet(10)" class="bj-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="10">10</button>
+                                <button onclick="setBlackjackBet(50)" class="bj-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="50">50</button>
+                                <button onclick="setBlackjackBet(100)" class="bj-bet-btn px-4 py-2 bg-gray-700 rounded hover:bg-gray-600" data-bet="100">100</button>
+                            </div>
+                            <p class="w-full text-center text-gray-400 mb-4">Ставка: <span id="currentBJBet" class="text-yellow-400 font-bold">10</span> фішок</p>
+                            
+                            <button onclick="startBlackjack()" id="dealBtn" class="bg-blue-600 hover:bg-blue-700 px-8 py-3 rounded-lg font-bold">Роздати</button>
+                            <button onclick="hit()" id="hitBtn" class="bg-green-600 hover:bg-green-700 px-8 py-3 rounded-lg font-bold hidden" disabled>Взяти</button>
+                            <button onclick="stand()" id="standBtn" class="bg-red-600 hover:bg-red-700 px-8 py-3 rounded-lg font-bold hidden" disabled>Залишити</button>
+                            <button onclick="doubleDown()" id="doubleBtn" class="bg-yellow-600 hover:bg-yellow-700 px-8 py-3 rounded-lg font-bold hidden" disabled>Подвоїти</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- LEADERBOARD -->
+            <section id="leaderboard" class="hidden-section">
+                <div class="max-w-4xl mx-auto">
+                    <div class="flex justify-between items-center mb-8">
+                        <h2 class="text-4xl casino-font text-yellow-400">Лідерборд</h2>
+                        <button onclick="showSection('lobby')" class="text-gray-400 hover:text-white flex items-center gap-2">
+                            <i data-lucide="arrow-left"></i> Назад
+                        </button>
+                    </div>
+
+                    <div class="glass-panel rounded-2xl p-8">
+                        <div class="flex justify-center gap-4 mb-8">
+                            <button onclick="showLeaderboardTab('wins')" class="leaderboard-tab px-6 py-2 rounded-full bg-yellow-600 text-black font-bold" data-tab="wins">Найбільші виграші</button>
+                            <button onclick="showLeaderboardTab('balance')" class="leaderboard-tab px-6 py-2 rounded-full bg-gray-700 hover:bg-gray-600" data-tab="balance">Топ багатіїв</button>
+                        </div>
+
+                        <div id="winsTab" class="leaderboard-content">
+                            <table class="w-full text-left">
+                                <thead class="border-b border-gray-600">
+                                    <tr>
+                                        <th class="pb-4">#</th>
+                                        <th class="pb-4">Гравець</th>
+                                        <th class="pb-4">Гра</th>
+                                        <th class="pb-4 text-right">Сума виграшу</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="winsTableBody" class="text-gray-300">
+                                    <!-- Generated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="balanceTab" class="leaderboard-content hidden">
+                            <table class="w-full text-left">
+                                <thead class="border-b border-gray-600">
+                                    <tr>
+                                        <th class="pb-4">#</th>
+                                        <th class="pb-4">Гравець</th>
+                                        <th class="pb-4 text-right">Баланс UAH</th>
+                                        <th class="pb-4 text-right">Фішки</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="balanceTableBody" class="text-gray-300">
+                                    <!-- Generated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // State Management
+        let player = {
+            name: '',
+            uah: 5000,
+            chips: 0,
+            totalGames: 0,
+            wins: 0,
+            biggestWin: 0
+        };
+
+        let leaderboard = {
+            wins: [],
+            players: []
+        };
+
+        // Current game states
+        let currentRouletteBets = [];
+        let selectedChipValue = 10;
+        let currentSlotBet = 10;
+        let currentBJBet = 10;
+
+        // Initialize
+        window.onload = function() {
+            lucide.createIcons();
+            loadData();
+            if (player.name) {
+                showMainApp();
+            }
+            initRouletteGrid();
+            updateUI();
+        };
+
+        function loadData() {
+            const saved = localStorage.getItem('casinoPlayer');
+            const savedLeaderboard = localStorage.getItem('casinoLeaderboard');
+            
+            if (saved) {
+                player = JSON.parse(saved);
+            }
+            if (savedLeaderboard) {
+                leaderboard = JSON.parse(savedLeaderboard);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('casinoPlayer', JSON.stringify(player));
+            localStorage.setItem('casinoLeaderboard', JSON.stringify(leaderboard));
+        }
+
+        function registerPlayer() {
+            const name = document.getElementById('playerNameInput').value.trim();
+            if (!name) {
+                alert('Будь ласка, введіть ваше ім\'я!');
+                return;
+            }
+            
+            player.name = name;
+            player.uah = 5000; // Welcome bonus
+            saveData();
+            showMainApp();
+        }
+
+        function showMainApp() {
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('mainApp').classList.remove('hidden');
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('headerName').textContent = player.name;
+            document.getElementById('headerUah').textContent = player.uah;
+            document.getElementById('headerChips').textContent = player.chips;
+            document.getElementById('exchangeUahDisplay').textContent = player.uah;
+            document.getElementById('exchangeChipsDisplay').textContent = player.chips;
+            
+            // Stats
+            document.getElementById('statTotalGames').textContent = player.totalGames;
+            document.getElementById('statWins').textContent = player.wins;
+            document.getElementById('statBiggestWin').textContent = player.biggestWin;
+            document.getElementById('statBalance').textContent = player.uah;
+        }
+
+        // Exchange System
+        function openExchange() {
+            document.getElementById('exchangeModal').classList.remove('hidden');
+            updateUI();
+        }
+
+        function closeExchange() {
+            document.getElementById('exchangeModal').classList.add('hidden');
+        }
+
+        function exchangeToChips() {
+            const amount = parseInt(document.getElementById('exchangeAmount').value);
+            if (!amount || amount <= 0) {
+                alert('Введіть коректну суму!');
+                return;
+            }
+            if (amount > player.uah) {
+                alert('Недостатньо коштів!');
+                return;
+            }
+
+            player.uah -= amount;
+            player.chips += amount * 10; // 1 UAH = 10 chips
+            saveData();
+            updateUI();
+            document.getElementById('exchangeAmount').value = '';
+            alert(`Ви обміняли ${amount} UAH на ${amount * 10} фішок!`);
+        }
+
+        function exchangeToUah() {
+            const amount = parseInt(document.getElementById('exchangeAmount').value);
+            if (!amount || amount <= 0) {
+                alert('Введіть коректну суму!');
+                return;
+            }
+            if (amount > player.chips) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+
+            player.chips -= amount;
+            player.uah += Math.floor(amount / 10); // 10 chips = 1 UAH
+            saveData();
+            updateUI();
+            document.getElementById('exchangeAmount').value = '';
+            alert(`Ви обміняли ${amount} фішок на ${Math.floor(amount / 10)} UAH!`);
+        }
+
+        // Navigation
+        function showSection(sectionName) {
+            document.querySelectorAll('section').forEach(s => {
+                s.classList.remove('active-section');
+                s.classList.add('hidden-section');
+            });
+            document.getElementById(sectionName).classList.remove('hidden-section');
+            document.getElementById(sectionName).classList.add('active-section');
+            
+            if (sectionName === 'leaderboard') {
+                renderLeaderboard();
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobileMenu').classList.toggle('hidden');
+        }
+
+        // Roulette Logic
+        const rouletteNumbers = [
+            {num: 0, color: 'green'},
+            {num: 1, color: 'red'}, {num: 2, color: 'black'}, {num: 3, color: 'red'},
+            {num: 4, color: 'black'}, {num: 5, color: 'red'}, {num: 6, color: 'black'},
+            {num: 7, color: 'red'}, {num: 8, color: 'black'}, {num: 9, color: 'red'},
+            {num: 10, color: 'black'}, {num: 11, color: 'black'}, {num: 12, color: 'red'},
+            {num: 13, color: 'black'}, {num: 14, color: 'red'}, {num: 15, color: 'black'},
+            {num: 16, color: 'red'}, {num: 17, color: 'black'}, {num: 18, color: 'red'},
+            {num: 19, color: 'red'}, {num: 20, color: 'black'}, {num: 21, color: 'red'},
+            {num: 22, color: 'black'}, {num: 23, color: 'red'}, {num: 24, color: 'black'},
+            {num: 25, color: 'red'}, {num: 26, color: 'black'}, {num: 27, color: 'red'},
+            {num: 28, color: 'black'}, {num: 29, color: 'black'}, {num: 30, color: 'red'},
+            {num: 31, color: 'black'}, {num: 32, color: 'red'}, {num: 33, color: 'black'},
+            {num: 34, color: 'red'}, {num: 35, color: 'black'}, {num: 36, color: 'red'}
+        ];
+
+        function initRouletteGrid() {
+            const grid = document.getElementById('numbersGrid');
+            grid.innerHTML = '';
+            
+            rouletteNumbers.forEach((item, index) => {
+                if (index === 0) return; // Skip 0, it's handled separately
+                const div = document.createElement('div');
+                div.className = `roulette-number h-10 rounded flex items-center justify-center text-sm font-bold cursor-pointer border border-white ${item.color === 'red' ? 'bg-red-600' : 'bg-gray-900'}`;
+                div.textContent = item.num;
+                div.onclick = () => placeBet(item.num);
+                grid.appendChild(div);
+            });
+        }
+
+        function selectChip(value) {
+            selectedChipValue = value;
+            document.querySelectorAll('.betting-chip').forEach(c => c.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function placeBet(number) {
+            if (player.chips < selectedChipValue) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+            
+            currentRouletteBets.push({type: 'number', value: number, amount: selectedChipValue});
+            updateRouletteBets();
+        }
+
+        function placeColorBet(color) {
+            if (player.chips < selectedChipValue) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+            currentRouletteBets.push({type: 'color', value: color, amount: selectedChipValue});
+            updateRouletteBets();
+        }
+
+        function placeEvenOddBet(type) {
+            if (player.chips < selectedChipValue) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+            currentRouletteBets.push({type: 'evenOdd', value: type, amount: selectedChipValue});
+            updateRouletteBets();
+        }
+
+        function placeDozenBet(dozen) {
+            if (player.chips < selectedChipValue) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+            currentRouletteBets.push({type: 'dozen', value: dozen, amount: selectedChipValue});
+            updateRouletteBets();
+        }
+
+        function updateRouletteBets() {
+            const total = currentRouletteBets.reduce((sum, bet) => sum + bet.amount, 0);
+            document.getElementById('totalRouletteBet').textContent = total;
+            
+            const list = document.getElementById('betsList');
+            list.innerHTML = '';
+            currentRouletteBets.forEach((bet, index) => {
+                const li = document.createElement('li');
+                let text = '';
+                if (bet.type === 'number') text = `Число ${bet.value}`;
+                else if (bet.type === 'color') text = bet.value === 'red' ? 'Червоне' : 'Чорне';
+                else if (bet.type === 'evenOdd') text = bet.value === 'even' ? 'Парне' : 'Непарне';
+                else if (bet.type === 'dozen') text = `Дюжина ${bet.value}`;
+                
+                li.innerHTML = `${text}: ${bet.amount} фішок <button onclick="removeBet(${index})" class="text-red-400 ml-2">✕</button>`;
+                list.appendChild(li);
+            });
+        }
+
+        function removeBet(index) {
+            currentRouletteBets.splice(index, 1);
+            updateRouletteBets();
+        }
+
+        function clearRouletteBets() {
+            currentRouletteBets = [];
+            updateRouletteBets();
+        }
+
+        function spinRoulette() {
+            if (currentRouletteBets.length === 0) {
+                alert('Зробіть ставку!');
+                return;
+            }
+
+            const totalBet = currentRouletteBets.reduce((sum, bet) => sum + bet.amount, 0);
+            if (totalBet > player.chips) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+
+            player.chips -= totalBet;
+            player.totalGames++;
+            
+            const btn = document.getElementById('spinBtn');
+            btn.disabled = true;
+            
+            // Simulate spin
+            const winningIndex = Math.floor(Math.random() * 37);
+            const winning = rouletteNumbers[winningIndex];
+            
+            document.getElementById('rouletteResult').classList.remove('hidden');
+            document.getElementById('winningNumber').textContent = '?';
+            document.getElementById('winningNumber').className = 'text-3xl font-bold text-white';
+            
+            setTimeout(() => {
+                document.getElementById('winningNumber').textContent = winning.num;
+                document.getElementById('winningNumber').className = `text-3xl font-bold ${winning.color === 'red' ? 'text-red-500' : winning.color === 'black' ? 'text-gray-400' : 'text-green-500'}`;
+                document.getElementById('winningColor').textContent = winning.color === 'red' ? 'Червоне' : winning.color === 'black' ? 'Чорне' : 'Зелене (0)';
+                
+                calculateRouletteWin(winning);
+                btn.disabled = false;
+                saveData();
+                updateUI();
+            }, 3000);
+        }
+
+        function calculateRouletteWin(winning) {
+            let totalWin = 0;
+            
+            currentRouletteBets.forEach(bet => {
+                let win = 0;
+                if (bet.type === 'number' && bet.value === winning.num) {
+                    win = bet.amount * 35;
+                } else if (bet.type === 'color' && bet.value === winning.color) {
+                    win = bet.amount * 2;
+                } else if (bet.type === 'evenOdd') {
+                    if (winning.num !== 0) {
+                        if (bet.value === 'even' && winning.num % 2 === 0) win = bet.amount * 2;
+                        if (bet.value === 'odd' && winning.num % 2 === 1) win = bet.amount * 2;
+                    }
+                } else if (bet.type === 'dozen') {
+                    if (bet.value === 1 && winning.num >= 1 && winning.num <= 12) win = bet.amount * 3;
+                    if (bet.value === 2 && winning.num >= 13 && winning.num <= 24) win = bet.amount * 3;
+                    if (bet.value === 3 && winning.num >= 25 && winning.num <= 36) win = bet.amount * 3;
+                }
+                
+                totalWin += win;
+            });
+
+            if (totalWin > 0) {
+                player.chips += totalWin;
+                player.wins++;
+                if (totalWin > player.biggestWin) player.biggestWin = totalWin;
+                
+                // Add to leaderboard
+                leaderboard.wins.unshift({
+                    player: player.name,
+                    game: 'Рулетка',
+                    amount: totalWin,
+                    date: new Date().toISOString()
+                });
+                if (leaderboard.wins.length > 20) leaderboard.wins.pop();
+                
+                setTimeout(() => alert(`Ви виграли ${totalWin} фішок!`), 100);
+            } else {
+                setTimeout(() => alert('На жаль, ви програли. Спробуйте ще!'), 100);
+            }
+            
+            currentRouletteBets = [];
+            updateRouletteBets();
+        }
+
+        // Slots Logic
+        const slotSymbols = ['🍒', '🍋', '7️⃣', '💎', 'BAR'];
+        const slotPayouts = {
+            '🍒': 20,
+            '🍋': 10,
+            '7️⃣': 1000, // Jackpot
+            '💎': 50,
+            'BAR': 30
+        };
+
+        function setSlotBet(amount) {
+            currentSlotBet = amount;
+            document.getElementById('currentSlotBet').textContent = amount;
+            document.querySelectorAll('.slot-bet-btn').forEach(btn => {
+                btn.classList.remove('bg-yellow-600');
+                if (parseInt(btn.dataset.bet) === amount) btn.classList.add('bg-yellow-600');
+            });
+        }
+
+        function spinSlots() {
+            if (player.chips < currentSlotBet) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+
+            player.chips -= currentSlotBet;
+            player.totalGames++;
+            updateUI();
+            saveData();
+
+            const btn = document.getElementById('spinSlotBtn');
+            btn.disabled = true;
+
+            // Animate reels
+            let spins = 0;
+            const interval = setInterval(() => {
+                document.getElementById('reel1').textContent = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+                document.getElementById('reel2').textContent = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+                document.getElementById('reel3').textContent = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+                spins++;
+                
+                if (spins >= 20) {
+                    clearInterval(interval);
+                    finalizeSlots();
+                }
+            }, 100);
+        }
+
+        function finalizeSlots() {
+            // Weighted random for better gameplay
+            const r1 = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+            const r2 = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+            const r3 = slotSymbols[Math.floor(Math.random() * slotSymbols.length)];
+            
+            document.getElementById('reel1').textContent = r1;
+            document.getElementById('reel2').textContent = r2;
+            document.getElementById('reel3').textContent = r3;
+
+            let win = 0;
+            if (r1 === r2 && r2 === r3) {
+                if (r1 === '7️⃣') {
+                    win = currentSlotBet * slotPayouts['7️⃣']; // Jackpot
+                    player.biggestWin = Math.max(player.biggestWin, win);
+                    setTimeout(() => alert(`🎉 ДЖЕКПОТ! Ви виграли ${win} фішок! 🎉`), 100);
+                } else {
+                    win = currentSlotBet * slotPayouts[r1];
+                    setTimeout(() => alert(`Ви виграли ${win} фішок!`), 100);
+                }
+                player.wins++;
+            } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+                win = currentSlotBet * 2; // Small win for 2 matching
+                setTimeout(() => alert(`Невеликий виграш: ${win} фішок!`), 100);
+                player.wins++;
+            }
+
+            if (win > 0) {
+                player.chips += win;
+                if (win > 0) {
+                    leaderboard.wins.unshift({
+                        player: player.name,
+                        game: 'Слоти',
+                        amount: win,
+                        date: new Date().toISOString()
+                    });
+                    if (leaderboard.wins.length > 20) leaderboard.wins.pop();
+                }
+            }
+
+            document.getElementById('spinSlotBtn').disabled = false;
+            saveData();
+            updateUI();
+        }
+
+        // Blackjack Logic
+        let deck = [];
+        let playerHand = [];
+        let dealerHand = [];
+        let gameActive = false;
+
+        function createDeck() {
+            const suits = ['♠', '♥', '♦', '♣'];
+            const values = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+            deck = [];
+            for (let suit of suits) {
+                for (let value of values) {
+                    deck.push({suit, value});
+                }
+            }
+            deck.sort(() => Math.random() - 0.5);
+        }
+
+        function cardValue(card) {
+            if (['J', 'Q', 'K'].includes(card.value)) return 10;
+            if (card.value === 'A') return 11;
+            return parseInt(card.value);
+        }
+
+        function handValue(hand) {
+            let sum = 0;
+            let aces = 0;
+            for (let card of hand) {
+                sum += cardValue(card);
+                if (card.value === 'A') aces++;
+            }
+            while (sum > 21 && aces > 0) {
+                sum -= 10;
+                aces--;
+            }
+            return sum;
+        }
+
+        function setBlackjackBet(amount) {
+            currentBJBet = amount;
+            document.getElementById('currentBJBet').textContent = amount;
+            document.querySelectorAll('.bj-bet-btn').forEach(btn => {
+                btn.classList.remove('bg-yellow-600');
+                if (parseInt(btn.dataset.bet) === amount) btn.classList.add('bg-yellow-600');
+            });
+        }
+
+        function renderCard(card, hidden = false) {
+            const color = (card.suit === '♥' || card.suit === '♦') ? 'text-red-600' : 'text-black';
+            if (hidden) {
+                return `<div class="w-20 h-28 bg-red-600 rounded-lg border-2 border-white flex items-center justify-center text-4xl text-white font-bold">?</div>`;
+            }
+            return `<div class="w-20 h-28 bg-white rounded-lg border-2 border-gray-300 flex flex-col items-center justify-center text-2xl ${color} font-bold card">
+                <span>${card.value}</span>
+                <span class="text-3xl">${card.suit}</span>
+            </div>`;
+        }
+
+        function startBlackjack() {
+            if (player.chips < currentBJBet) {
+                alert('Недостатньо фішок!');
+                return;
+            }
+
+            player.chips -= currentBJBet;
+            player.totalGames++;
+            updateUI();
+            saveData();
+
+            createDeck();
+            playerHand = [deck.pop(), deck.pop()];
+            dealerHand = [deck.pop(), deck.pop()];
+            gameActive = true;
+
+            document.getElementById('dealBtn').classList.add('hidden');
+            document.getElementById('hitBtn').classList.remove('hidden');
+            document.getElementById('standBtn').classList.remove('hidden');
+            document.getElementById('doubleBtn').classList.remove('hidden');
+            document.getElementById('hitBtn').disabled = false;
+            document.getElementById('standBtn').disabled = false;
+            document.getElementById('doubleBtn').disabled = player.chips < currentBJBet;
+            
+            updateBlackjackTable();
+            
+            if (handValue(playerHand) === 21) {
+                endBlackjack(true, 'Блекджек! Ви виграли!');
+            }
+        }
+
+        function updateBlackjackTable() {
+            const playerDiv = document.getElementById('playerHand');
+            const dealerDiv = document.getElementById('dealerHand');
+            
+            playerDiv.innerHTML = playerHand.map(c => renderCard(c)).join('');
+            dealerDiv.innerHTML = renderCard(dealerHand[0], true) + renderCard(dealerHand[1]);
+            
+            document.getElementById('playerScore').textContent = handValue(playerHand);
+        }
+
+        function hit() {
+            playerHand.push(deck.pop());
+            updateBlackjackTable();
+            
+            if (handValue(playerHand) > 21) {
+                endBlackjack(false, 'Перебір! Ви програли.');
+            }
+        }
+
+        function stand() {
+            document.getElementById('hitBtn').disabled = true;
+            document.getElementById('standBtn').disabled = true;
+            
+            // Reveal dealer cards
+            const dealerDiv = document.getElementById('dealerHand');
+            dealerDiv.innerHTML = dealerHand.map(c => renderCard(c)).join('');
+            
+            let dealerScore = handValue(dealerHand);
+            
+            // Dealer hits until 17 or more
+            while (dealerScore < 17) {
+                dealerHand.push(deck.pop());
+                dealerScore = handValue(dealerHand);
+                dealerDiv.innerHTML = dealerHand.map(c => renderCard(c)).join('');
+            }
+            
+            document.getElementById('dealerScore').textContent = dealerScore;
+            document.getElementById('dealerScore').classList.remove('hidden');
+            
+            const playerScore = handValue(playerHand);
+            
+            if (dealerScore > 21) {
+                endBlackjack(true, 'Дилер перебрав! Ви виграли!');
+            } else if (playerScore > dealerScore) {
+                endBlackjack(true, 'Ви виграли!');
+            } else if (playerScore < dealerScore) {
+                endBlackjack(false, 'Дилер виграв!');
+            } else {
+                endBlackjack(true, 'Нічия! Ставка повертається.', true);
+            }
+        }
+
+        function doubleDown() {
+            if (player.chips < currentBJBet) return;
+            player.chips -= currentBJBet;
+            currentBJBet *= 2;
+            updateUI();
+            hit();
+            if (gameActive) stand();
+        }
+
+        function endBlackjack(win, message, tie = false) {
+            gameActive = false;
+            document.getElementById('blackjackMessage').textContent = message;
+            
+            if (win) {
+                const winAmount = tie ? currentBJBet : currentBJBet * 2;
+                player.chips += winAmount;
+                player.wins++;
+                if (winAmount > player.biggestWin) player.biggestWin = winAmount;
+                
+                leaderboard.wins.unshift({
+                    player: player.name,
+                    game: 'Блекджек',
+                    amount: winAmount,
+                    date: new Date().toISOString()
+                });
+                if (leaderboard.wins.length > 20) leaderboard.wins.pop();
+            }
+            
+            saveData();
+            updateUI();
+            
+            document.getElementById('hitBtn').disabled = true;
+            document.getElementById('standBtn').disabled = true;
+            document.getElementById('doubleBtn').disabled = true;
+            
+            setTimeout(() => {
+                document.getElementById('dealBtn').classList.remove('hidden');
+                document.getElementById('hitBtn').classList.add('hidden');
+                document.getElementById('standBtn').classList.add('hidden');
+                document.getElementById('doubleBtn').classList.add('hidden');
+                document.getElementById('blackjackMessage').textContent = '';
+                document.getElementById('dealerScore').classList.add('hidden');
+                currentBJBet = parseInt(document.querySelector('.bj-bet-btn.bg-yellow-600')?.dataset.bet || 10);
+            }, 3000);
+        }
+
+        // Leaderboard
+        function renderLeaderboard() {
+            // Ensure current player is in the list
+            const existingPlayer = leaderboard.players.find(p => p.name === player.name);
+            if (!existingPlayer && player.name) {
+                leaderboard.players.push({
+                    name: player.name,
+                    uah: player.uah,
+                    chips: player.chips
+                });
+            } else if (existingPlayer) {
+                existingPlayer.uah = player.uah;
+                existingPlayer.chips = player.chips;
+            }
+            
+            // Sort by wins amount
+            const winsBody = document.getElementById('winsTableBody');
+            winsBody.innerHTML = '';
+            leaderboard.wins.forEach((win, index) => {
+                const row = winsBody.insertRow();
+                row.innerHTML = `
+                    <td class="py-2">${index + 1}</td>
+                    <td class="py-2">${win.player}</td>
+                    <td class="py-2 text-yellow-400">${win.game}</td>
+                    <td class="py-2 text-right text-green-400">+${win.amount}</td>
+                `;
+            });
+            
+            // Sort players by balance
+            const sortedPlayers = [...leaderboard.players].sort((a, b) => b.uah - a.uah);
+            const balanceBody = document.getElementById('balanceTableBody');
+            balanceBody.innerHTML = '';
+            sortedPlayers.forEach((p, index) => {
+                const row = balanceBody.insertRow();
+                row.innerHTML = `
+                    <td class="py-2">${index + 1}</td>
+                    <td class="py-2 ${p.name === player.name ? 'text-yellow-400 font-bold' : ''}">${p.name}</td>
+                    <td class="py-2 text-right text-green-400">${p.uah} UAH</td>
+                    <td class="py-2 text-right text-yellow-400">${p.chips}</td>
+                `;
+            });
+            
+            saveData();
+        }
+
+        function showLeaderboardTab(tab) {
+            document.querySelectorAll('.leaderboard-tab').forEach(t => {
+                t.classList.remove('bg-yellow-600', 'text-black');
+                t.classList.add('bg-gray-700');
+            });
+            event.target.classList.remove('bg-gray-700');
+            event.target.classList.add('bg-yellow-600', 'text-black');
+            
+            document.getElementById('winsTab').classList.add('hidden');
+            document.getElementById('balanceTab').classList.add('hidden');
+            document.getElementById(tab + 'Tab').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
